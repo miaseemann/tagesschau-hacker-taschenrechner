@@ -1,7 +1,7 @@
 
 <div align="center">
 
-# 🟩 TV-total Hacker-Taschenrechner
+# 🟩 Tagesschau Hacker-Taschenrechner
 
 ### Der gefährlichste Taschenrechner des öffentlich-rechtlichen Rundfunks.
 
@@ -168,7 +168,7 @@ Dies ist **Satire**. Der Code rechnet, der Rest ist Kabarett. Die Screenshots st
 
 ## 📜 Lizenz
 
-Code unter **MIT** © 2026 Mia Seemann. Die Screenshots liegen beim jeweiligen Rechteinhaber.
+© 2026 Mia Seemann. Die Screenshots liegen beim jeweiligen Rechteinhaber.
 
 <div align="center">
 <br>
