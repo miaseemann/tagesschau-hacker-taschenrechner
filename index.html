@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lagebericht: Der „Hackerangriff", der rechnen kann</title>
+<meta name="description" content="Ein öffentlich-rechtlicher Beitrag zeigte grünen Quellcode mit dem Stempel ACCESS DENIED. Forensische Analyse des angeblichen Schadcodes – Ergebnis: ein Taschenrechner. Satire von Mia Seemann.">
+<meta property="og:title" content="„Hackerangriff" entpuppt sich als Taschenrechner">
+<meta property="og:description" content="Wir haben den Schadcode analysiert. Ergebnis: Er kann 7 plus 8.">
+<meta property="og:type" content="article">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0f0a;
+    --bg2:#0d130c;
+    --surface:#121a10;
+    --surface2:#16210f;
+    --ink:#e9ecd6;
+    --muted:#9bb089;
+    --sage:#7AA672;        /* aus dem echten Rechner: table bgColor */
+    --forest:#3D7733;      /* aus dem echten Rechner: inner table */
+    --bright:#86e07a;
+    --yellow:#ffe23d;      /* aus dem echten Rechner: SYSTEM-Schrift */
+    --red:#ff453a;         /* aus dem Beitrag: ACCESS DENIED */
+    --line:rgba(122,166,114,.20);
+    --line-strong:rgba(122,166,114,.42);
+    --display:"Bricolage Grotesque",system-ui,sans-serif;
+    --body:"Newsreader",Georgia,serif;
+    --mono:"IBM Plex Mono",ui-monospace,monospace;
+  }
+
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:
+      radial-gradient(1100px 600px at 75% -10%, rgba(61,119,51,.22), transparent 60%),
+      radial-gradient(900px 500px at 0% 100%, rgba(122,166,114,.08), transparent 55%),
+      var(--bg);
+    color:var(--ink);
+    font-family:var(--body);
+    font-size:18px;
+    line-height:1.65;
+    -webkit-font-smoothing:antialiased;
+  }
+  /* dezenter Scanline-Schleier – das einzige „Effekt"-Zugeständnis ans Thema */
+  body::after{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:9;
+    background:repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.16) 2px 3px);
+    mix-blend-mode:multiply;opacity:.5;
+  }
+  a{color:var(--bright);text-underline-offset:3px;text-decoration-thickness:1px}
+  a:hover{color:#aef0a3}
+  ::selection{background:var(--yellow);color:#10180b}
+
+  .wrap{max-width:900px;margin:0 auto;padding:0 22px}
+
+  /* ---- Fenster-Chrome (Signatur, nach dem grünen System-Fenster aus dem Beitrag) ---- */
+  .chrome{position:sticky;top:0;z-index:20;background:var(--bright);color:#0a0f0a}
+  .chrome-inner{max-width:900px;margin:0 auto;display:flex;align-items:center;gap:12px;
+    padding:8px 18px;font-family:var(--mono);font-size:13px;font-weight:600;letter-spacing:.02em}
+  .chrome .ttl{flex:1;text-transform:uppercase}
+  .chrome .x{font-family:var(--mono);opacity:.7}
+
+  /* ---- Hero ---- */
+  header.hero{padding:64px 0 26px;border-bottom:1px solid var(--line)}
+  .eyebrow{font-family:var(--mono);font-size:12.5px;letter-spacing:.18em;text-transform:uppercase;
+    color:var(--bright);display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+  .eyebrow .dot{width:7px;height:7px;border-radius:50%;background:var(--bright);
+    box-shadow:0 0 12px var(--bright);animation:pulse 2.2s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+
+  h1{font-family:var(--display);font-weight:800;font-size:clamp(2.5rem,7vw,4.7rem);
+    line-height:.98;letter-spacing:-.02em;margin:.35em 0 .25em;color:var(--ink)}
+  h1 .hl{color:var(--yellow)}
+  .dek{font-family:var(--body);font-size:clamp(1.15rem,2.4vw,1.5rem);line-height:1.45;
+    color:#d6dcc2;max-width:40ch;margin:.2em 0 0}
+  .caret{display:inline-block;width:.55ch;background:var(--bright);margin-left:2px;
+    animation:blink 1.05s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+
+  .byline{font-family:var(--mono);font-size:12.5px;color:var(--muted);margin-top:34px;
+    display:flex;flex-wrap:wrap;gap:8px 22px;letter-spacing:.02em}
+  .byline b{color:var(--ink);font-weight:600}
+  .tag-satire{color:#0a0f0a;background:var(--yellow);padding:1px 8px;border-radius:3px;font-weight:600}
+
+  /* roter Stempel, durchgestrichen → korrigiert */
+  .stamps{display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin:30px 0 0}
+  .stamp{font-family:var(--display);font-weight:800;letter-spacing:.06em;text-transform:uppercase;
+    padding:6px 16px;border:3px solid var(--red);color:var(--red);border-radius:6px;
+    transform:rotate(-4deg);font-size:1.1rem}
+  .stamp.denied{position:relative;opacity:.65}
+  .stamp.denied::after{content:"";position:absolute;left:-6px;right:-6px;top:50%;height:3px;background:var(--red);transform:rotate(2deg)}
+  .stamp.granted{border-color:var(--bright);color:var(--bright);transform:rotate(3deg);
+    box-shadow:0 0 24px rgba(134,224,122,.25)}
+
+  /* ---- Fließtext ---- */
+  section{padding:42px 0;border-bottom:1px solid var(--line)}
+  .kicker{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;
+    color:var(--muted);margin:0 0 14px}
+  h2{font-family:var(--display);font-weight:700;font-size:clamp(1.5rem,3.6vw,2.25rem);
+    line-height:1.05;letter-spacing:-.015em;margin:0 0 18px;color:var(--ink)}
+  p{margin:0 0 18px;max-width:64ch}
+  .lede p:first-child{font-size:1.22rem;color:#dde2cc}
+  .lede p:first-child::first-letter{font-family:var(--display);font-weight:800;font-size:3.4rem;
+    float:left;line-height:.8;padding:6px 12px 0 0;color:var(--yellow)}
+
+  /* ---- Lagebericht / Report-Card ---- */
+  .report{background:linear-gradient(180deg,var(--surface),var(--bg2));
+    border:1px solid var(--line-strong);border-radius:12px;overflow:hidden}
+  .report-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;
+    padding:18px 22px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:12.5px;
+    letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .score{display:flex;align-items:baseline;gap:14px;padding:26px 22px;border-bottom:1px solid var(--line)}
+  .score .num{font-family:var(--display);font-weight:800;font-size:clamp(3.4rem,11vw,5.6rem);
+    line-height:.85;color:var(--bright)}
+  .score .lab{font-family:var(--mono);font-size:13px}
+  .score .lab .sev{display:inline-block;background:var(--bright);color:#0a0f0a;padding:2px 9px;border-radius:4px;font-weight:600;letter-spacing:.06em}
+  .score .lab small{color:var(--muted)}
+  dl.facts{margin:0;padding:8px 0}
+  dl.facts > div{display:grid;grid-template-columns:minmax(160px,38%) 1fr;gap:10px 18px;
+    padding:11px 22px;border-bottom:1px solid var(--line);align-items:baseline}
+  dl.facts > div:last-child{border-bottom:0}
+  dl.facts dt{font-family:var(--mono);font-size:12.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  dl.facts dd{margin:0;font-family:var(--body);color:var(--ink)}
+  dl.facts dd b{color:var(--yellow);font-weight:500}
+
+  /* ---- Code-Beweisstück ---- */
+  .evidence{background:#06210a;border:1px solid var(--forest);border-radius:12px;
+    font-family:var(--mono);font-size:13px;line-height:1.55;color:#bfe6b3;overflow:hidden}
+  .evidence .bar{background:var(--forest);color:#eafbe4;padding:8px 16px;font-size:12px;
+    letter-spacing:.06em;display:flex;justify-content:space-between}
+  .evidence pre{margin:0;padding:18px 16px;overflow:auto;white-space:pre}
+  .evidence .yl{color:var(--yellow)}
+  .annot{display:grid;gap:12px;margin-top:22px}
+  .annot .a{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:start;
+    background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--bright);
+    border-radius:8px;padding:13px 16px}
+  .annot code{font-family:var(--mono);font-size:13px;color:var(--bright);background:rgba(134,224,122,.1);
+    padding:2px 7px;border-radius:4px;white-space:nowrap}
+  .annot .a > div:last-child{font-family:var(--body);font-size:.98rem;color:#d6dcc2}
+  .annot .a.bug{border-left-color:var(--yellow)}
+  .annot .a.bug code{color:var(--yellow);background:rgba(255,226,61,.12)}
+
+  /* ---- Glossar ---- */
+  table.gloss{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:14px}
+  table.gloss th{text-align:left;color:var(--muted);text-transform:uppercase;font-size:11.5px;
+    letter-spacing:.1em;padding:0 0 12px;border-bottom:1px solid var(--line-strong)}
+  table.gloss td{padding:12px 0;border-bottom:1px solid var(--line);vertical-align:top}
+  table.gloss td:first-child{color:var(--bright);width:34%;white-space:nowrap}
+  table.gloss td:last-child{color:var(--ink);font-family:var(--body)}
+
+  /* ---- Live-Rechner ---- */
+  .demo-frame{display:flex;flex-direction:column;align-items:center;gap:16px;
+    padding:30px;background:#0a160a;border:1px dashed var(--line-strong);border-radius:12px}
+  .calc-shell{background:var(--bright);padding:0;border-radius:6px;overflow:hidden;
+    box-shadow:0 14px 50px rgba(0,0,0,.55);max-width:100%}
+  .calc-shell .titlebar{background:var(--bright);color:#0a0f0a;font-family:var(--mono);font-size:12px;
+    font-weight:600;padding:6px 12px;display:flex;justify-content:space-between}
+  .calc-shell center{display:block;background:#7AA672;padding:14px}
+  .calc-shell input[type=button]{font-family:var(--mono);cursor:pointer;border:1px solid #2c5824;
+    background:#cfe6c2;color:#13290f;padding:8px 6px;min-width:42px;border-radius:3px;font-size:14px}
+  .calc-shell input[type=button]:hover{background:#fff}
+  .calc-shell input[name=screen]{font-family:var(--mono);text-align:right;padding:8px;border:1px solid #2c5824;background:#0a160a;color:var(--bright);width:100%}
+  .demo-cap{font-family:var(--mono);font-size:12.5px;color:var(--muted);text-align:center;max-width:48ch}
+
+  /* ---- CTA / Links ---- */
+  .cta-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+  a.card{display:block;text-decoration:none;color:inherit;background:var(--surface);
+    border:1px solid var(--line-strong);border-radius:12px;padding:22px;transition:.18s ease}
+  a.card:hover{border-color:var(--bright);transform:translateY(-2px);background:var(--surface2)}
+  a.card .ck{font-family:var(--mono);font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+  a.card .ct{font-family:var(--display);font-weight:700;font-size:1.3rem;margin:8px 0 6px;color:var(--ink)}
+  a.card .cd{font-size:.95rem;color:var(--muted);font-family:var(--body)}
+  a.card .arrow{color:var(--bright);font-family:var(--mono);margin-top:12px;display:inline-block}
+
+  /* ---- Beweismittel: Screenshots ---- */
+  .shots{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:6px}
+  figure.shot{margin:0;background:var(--surface);border:1px solid var(--line-strong);
+    border-radius:12px;overflow:hidden}
+  figure.shot img{display:block;width:100%;height:auto}
+  figure.shot figcaption{font-family:var(--mono);font-size:12px;color:var(--muted);
+    padding:11px 14px;border-top:1px solid var(--line);line-height:1.5}
+  figure.shot figcaption b{color:var(--bright);font-weight:600}
+
+  /* ---- Video (DSGVO: erst auf Klick laden) ---- */
+  .video{margin-top:18px;border:1px solid var(--line-strong);border-radius:12px;overflow:hidden;background:#06210a}
+  .video .holder{position:relative;aspect-ratio:16/9;width:100%}
+  .video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .video .consent{position:absolute;inset:0;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;
+    background:radial-gradient(700px 300px at 50% 0%, rgba(61,119,51,.35), #06210a)}
+  .video .consent .label{font-family:var(--mono);font-size:12px;letter-spacing:.1em;
+    text-transform:uppercase;color:var(--muted);max-width:42ch}
+  .video .play{font-family:var(--display);font-weight:700;font-size:1.05rem;cursor:pointer;
+    color:#0a0f0a;background:var(--bright);border:0;border-radius:8px;padding:12px 22px}
+  .video .play:hover{background:#a4f29a}
+  .video .vcap{font-family:var(--mono);font-size:11.5px;color:var(--muted);padding:10px 14px;border-top:1px solid var(--line)}
+
+  /* ---- Footer-Navigation ---- */
+  .footnav{display:flex;flex-wrap:wrap;gap:8px 20px;font-family:var(--mono);font-size:12.5px;
+    margin-bottom:22px}
+  .footnav a{color:var(--muted)}
+  .footnav a:hover{color:var(--bright)}
+
+  footer{padding:46px 0 80px}
+  .disclaim{font-family:var(--mono);font-size:12.5px;color:var(--muted);line-height:1.7;
+    border-top:1px solid var(--line);padding-top:24px}
+  .disclaim b{color:var(--ink)}
+
+  @media (max-width:620px){
+    body{font-size:17px}
+    dl.facts > div{grid-template-columns:1fr}
+    .annot .a{grid-template-columns:1fr;gap:8px}
+    .annot code{white-space:normal}
+    .shots{grid-template-columns:1fr}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none!important}
+    html{scroll-behavior:auto}
+  }
+</style>
+</head>
+<body>
+
+<div class="chrome">
+  <div class="chrome-inner">
+    <span class="ttl">SYSTEM // Lagebericht Cyber-Sicherheit</span>
+    <span class="x">[ × ]</span>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <header class="hero">
+    <div class="eyebrow"><span class="dot"></span> Forensik-Bericht <span>//</span> Bedrohungsstufe: ausgeschlafen</div>
+    <h1>Der <span class="hl">„Hackerangriff"</span>, der rechnen kann<span class="caret">&nbsp;</span></h1>
+    <p class="dek">Ein öffentlich-rechtlicher Beitrag zeigte grün leuchtenden Quellcode mit dem Stempel <strong>ACCESS DENIED</strong>. Wir haben den Schadcode analysiert. Ergebnis: Er kann 7 plus 8.</p>
+
+    <div class="stamps">
+      <span class="stamp denied">Access&nbsp;Denied</span>
+      <span class="stamp granted">Harmlos</span>
+    </div>
+
+    <div class="byline">
+      <span><b>Mia Seemann</b> · IT-Forensik der Grundrechenarten</span>
+      <span>17. Juni 2026</span>
+      <span class="tag-satire">Satire</span>
+    </div>
+  </header>
+
+  <section class="lede">
+    <p class="kicker">Der Tathergang</p>
+    <p>Es war der dramatischste Moment des Beitrags: ein dunkler Raum, grün flimmernder Code, dazu eine rote Warnung — ACCESS DENIED. Der geneigte Zuschauer ahnte Schlimmes. Stromnetz? Klinik? Bundestag? Tatsächlich handelt es sich bei dem gezeigten „Cyberangriff" um ein HTML-Formular, das einen Taschenrechner darstellt. Baujahr ungefähr 2003, Stilrichtung SelfHTML.</p>
+    <p>Der Code öffnet kein Backdoor, verschlüsselt keine Festplatte und kontaktiert keinen Server. Er addiert. Auf Wunsch subtrahiert er auch. Wer es darauf anlegt, kann sogar eine Quadratwurzel ziehen — und genau diese Funktion ist im Beitrag, mutmaßlich unwissentlich, als Höhepunkt der digitalen Bedrohungslage inszeniert worden.</p>
+    <p>Das rote „ACCESS DENIED" stammt nicht aus dem Programm. Es wurde nachträglich darübergelegt — von derselben Hand, die offenbar fand, dass ein Taschenrechner zu wenig nach Darknet aussah.</p>
+  </section>
+
+  <section>
+    <p class="kicker">Beweismittel</p>
+    <h2>Das Original</h2>
+    <p>Festgehalten aus dem Beitrag: links die Inszenierung mit rotem Stempel, rechts der eigentliche „Schadcode" in der Nahaufnahme. Beim genauen Hinsehen verschwindet die Bedrohung von selbst.</p>
+
+    <div class="shots">
+      <figure class="shot">
+        <img src="tagesschau-access-denied.png" alt="Standbild aus dem TV-Beitrag: dunkler Raum, grüner Quellcode, roter Stempel ACCESS DENIED" loading="lazy">
+        <figcaption><b>Exhibit 1</b> — Die Inszenierung. Grüner Code, dunkler Raum, roter Stempel. Der Stempel war nie Teil des Programms.</figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="tagesschau-quellcode.png" alt="Nahaufnahme des gezeigten HTML-Quellcodes: ein Taschenrechner als Formular" loading="lazy">
+        <figcaption><b>Exhibit 2</b> — Die Nahaufnahme. Ein HTML-Formular mit Knöpfen von 0 bis 9, plus, minus, Wurzel.</figcaption>
+      </figure>
+    </div>
+
+    <div class="video">
+      <div class="holder" id="ytHolder">
+        <div class="consent" id="ytConsent">
+          <span class="label">Externes Video von YouTube. Es wird erst nach Klick geladen — vorher werden keine Daten an Google übertragen.</span>
+          <button class="play" id="ytPlay" type="button">▶ Beitrag ab 4:51 laden</button>
+        </div>
+      </div>
+      <div class="vcap">Quelle: youtube.com · der Beitrag startet automatisch bei Minute 4:51.</div>
+    </div>
+  </section>
+
+  <section>
+    <p class="kicker">Die offizielle Gefährdungseinschätzung</p>
+    <h2>Lagebericht zur Bedrohung „Taschenrechner.html"</h2>
+    <div class="report">
+      <div class="report-head"><span>Schwachstellen-Analyse</span><span>Az. RECHNER-2026-0815</span></div>
+      <div class="score">
+        <div class="num">0.0</div>
+        <div class="lab">
+          <span class="sev">Schweregrad: KEINER</span><br><br>
+          CVSS-Basiswert 0.0 / 10<br>
+          <small>Niedriger geht nur mit ausgeschaltetem Rechner.</small>
+        </div>
+      </div>
+      <dl class="facts">
+        <div><dt>Angriffsvektor</dt><dd>Tastatur. Genauer: die Ziffern <b>0–9</b>.</dd></div>
+        <div><dt>Benötigte Rechte</dt><dd>Keine. Höchstens ein <b>Grundschulabschluss</b>.</dd></div>
+        <div><dt>Erkannte Schadfunktionen</dt><dd>Addition, Subtraktion, Multiplikation, Division, <b>Wurzelziehen</b>.</dd></div>
+        <div><dt>Auswirkung</dt><dd>Das Ergebnis erscheint im Feld <b>„screen"</b>. Das ist kein Bildschirm. Das ist ein Eingabefeld.</dd></div>
+        <div><dt>Daten betroffen</dt><dd>Eine Zahl. Nämlich die, die Sie selbst eingegeben haben.</dd></div>
+        <div><dt>Empfohlene Gegenmaßnahme</dt><dd>Tief durchatmen. Optional: Klassenstufe 5 wiederholen.</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section>
+    <p class="kicker">Beweisaufnahme</p>
+    <h2>Der Tatcode, Zeile für Zeile</h2>
+    <p>Sichergestellt wurde der vollständige Quelltext. Was im Beitrag wie ein Eindringen in fremde Systeme wirkt, ist beim Auslesen ernüchternd: ein Formular mit Knöpfen.</p>
+
+    <div class="evidence">
+      <div class="bar"><span>BEWEISSTÜCK A — rechner.html</span><span>read-only</span></div>
+<pre>&lt;form method="post" name="form1"&gt;
+&lt;table bgColor="#7AA672"&gt;
+ &lt;td colSpan="<span class="yl">P4</span>"&gt;&lt;b&gt;&lt;font color="#FFFF00"&gt;SYSTEM&lt;/font&gt;&lt;/b&gt;&lt;/td&gt;
+ &lt;input name="C"    onclick="button(11,'C')"    value=" C "&gt;
+ &lt;input name="7"    onclick="button(7 ,'')"     value=" 7 "&gt;
+ &lt;input name="sqrt" onclick="button(11,'sqrt')" value="sqrt"&gt;
+ &lt;input name="exp"  onclick="button(11,'exp')"  value="exp"&gt;
+ &lt;input name="screen" value="0"&gt;
+&lt;/form&gt;</pre>
+    </div>
+
+    <div class="annot">
+      <div class="a">
+        <code>name="form1"</code>
+        <div>Das gefürchtete Botnetz „form1". Besteht aus genau einem (1) Formular.</div>
+      </div>
+      <div class="a">
+        <code>name="sqrt"</code>
+        <div>sqrt = <em>square root</em> = Quadratwurzel. Kein Geheimkommando, kein Spezialagent. Mathematik der achten Klasse.</div>
+      </div>
+      <div class="a">
+        <code>name="exp"</code>
+        <div>exp steht für Exponentialfunktion — nicht für „Exploit". Verwechslungsgefahr offenbar real.</div>
+      </div>
+      <div class="a">
+        <code>name="screen"</code>
+        <div>Nicht Ihr Bildschirm wird gekapert. Es ist das Anzeigefeld des Rechners. Hier landet das Ergebnis von 7 + 8.</div>
+      </div>
+      <div class="a bug">
+        <code>colSpan="P4"</code>
+        <div>Die einzige echte Schwachstelle im gesamten Code: ein Tippfehler. Müsste „4" heißen. Wenn überhaupt jemand ein CVE verdient, dann dieser Buchstabe.</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <p class="kicker">Service</p>
+    <h2>Übersetzungshilfe für die Bildredaktion</h2>
+    <p>Damit beim nächsten Mal der Stockfootage-Stempel im Schrank bleibt — die wichtigsten Begriffe, entdramatisiert:</p>
+    <table class="gloss">
+      <thead><tr><th>Sieht gefährlich aus</th><th>Bedeutet in Wahrheit</th></tr></thead>
+      <tbody>
+        <tr><td>button</td><td>Knopf.</td></tr>
+        <tr><td>form</td><td>Formular. Wie beim Amt, nur ohne Wartenummer.</td></tr>
+        <tr><td>sqrt</td><td>Wurzel. √</td></tr>
+        <tr><td>exp</td><td>Hochzahl, nicht Exploit.</td></tr>
+        <tr><td>screen</td><td>Eingabefeld — nicht Ihr Monitor.</td></tr>
+        <tr><td>„ACCESS DENIED"</td><td>Stand nie im Code. Nachträglich druntergelegt.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <p class="kicker">Das Tatwerkzeug — live</p>
+    <h2>Bedienen Sie den „Cyberangriff" selbst</h2>
+    <p>Zur freien Erprobung, unzensiert und in Ihrem Browser. Es ist exakt der Code aus dem Beitrag. Vorsicht: Bei 5 × 5 erscheint 25.</p>
+
+    <div class="demo-frame">
+      <div class="calc-shell">
+        <div class="titlebar"><span>SYSTEM</span><span>×</span></div>
+        <!-- 1:1-Markup des „Schadcodes" aus dem Beitrag -->
+        <center>
+        <form method="post" name="form1">
+        <table bgColor="#7AA672" cellPadding="0" cellSpacing="4">
+        <tbody>
+          <tr align="middle">
+            <td colSpan="5" bgColor="#7AA672"><input name="screen" value="0" size="20"></td>
+          </tr>
+          <tr align="middle">
+            <td colSpan="4" bgColor="#7AA672"><b><font color="#FFFF00" size="3">SYSTEM</font></b></td>
+            <td><input name="C" onclick="button(11,'C')" type="button" value=" C "></td>
+          </tr>
+          <tr align="middle">
+            <td><input name="7" onclick="button(7 ,'')" type="button" value=" 7 "></td>
+            <td><input name="8" onclick="button(8 ,'')" type="button" value=" 8 "></td>
+            <td><input name="9" onclick="button(9 ,'')" type="button" value=" 9 "></td>
+            <td><input name="/" onclick="button(11,'/')" type="button" value=" / "></td>
+            <td><input name="sqrt" onclick="button(11,'sqrt')" type="button" value="sqrt"></td>
+          </tr>
+          <tr align="middle">
+            <td><input name="4" onclick="button(4,'')" type="button" value=" 4 "></td>
+            <td><input name="5" onclick="button(5,'')" type="button" value=" 5 "></td>
+            <td><input name="6" onclick="button(6,'')" type="button" value=" 6 "></td>
+            <td><input name="*" onclick="button(11,'*')" type="button" value=" * "></td>
+            <td><input name="exp" onclick="button(11,'exp')" type="button" value="exp"></td>
+          </tr>
+          <tr align="middle">
+            <td><input name="1" onclick="button(1,'')" type="button" value=" 1 "></td>
+            <td><input name="2" onclick="button(2,'')" type="button" value=" 2 "></td>
+            <td><input name="3" onclick="button(3,'')" type="button" value=" 3 "></td>
+            <td><input name="-" onclick="button(11,'-')" type="button" value=" - "></td>
+            <td><input name="1/x" onclick="button(11,'1/x')" type="button" value="1/x "></td>
+          </tr>
+          <tr align="middle">
+            <td><input name="0" onclick="button(0,'')" type="button" value=" 0 "></td>
+            <td><input name="+/-" onclick="button(11,'+/-')" type="button" value=" +/-"></td>
+            <td><input name="." onclick="button(11,'.')" type="button" value=" , "></td>
+            <td><input name="+" onclick="button(11,'+')" type="button" value=" + "></td>
+            <td><input name="=" onclick="button(11,'=')" type="button" value=" = "></td>
+          </tr>
+        </tbody>
+        </table>
+        </form>
+        </center>
+      </div>
+      <p class="demo-cap">Bisher gemeldete Sicherheitsvorfälle durch Benutzung: keine.<br>
+      <a href="rechner.html" target="_blank" rel="noopener">Nur den Rechner öffnen →</a></p>
+    </div>
+  </section>
+
+  <section>
+    <p class="kicker">Kommentar</p>
+    <h2>Das Problem ist nicht der Code</h2>
+    <p>Niemand wurde gehackt. Grüner Text plus roter Stempel plus dunkler Raum — und schon sieht selbst eine Steuererklärung nach organisierter Cyberkriminalität aus. Das ist kein Beleg für eine Bedrohung, das ist ein Beleg für ein Stockfoto-Archiv.</p>
+    <p>Das eigentliche Risiko liegt woanders: Wenn „sieht kompliziert aus" in Bildredaktionen zuverlässig als „ist gefährlich" durchgeht, dann ist nicht der Rechner das Sicherheitsleck. Dann ist es die Bildunterschrift.</p>
+  </section>
+
+  <section>
+    <p class="kicker">Quellen &amp; Code</p>
+    <h2>Selber nachprüfen</h2>
+    <div class="cta-grid">
+      <a class="card" href="https://www.youtube.com/watch?v=Pz6t1yo_-zM&t=291s" target="_blank" rel="noopener">
+        <div class="ck">Beweismittel · Video</div>
+        <div class="ct">Der Beitrag, ab 4:51</div>
+        <div class="cd">Die Stelle, an der ein Taschenrechner zum Hackerangriff wird.</div>
+        <span class="arrow">Ansehen →</span>
+      </a>
+      <a class="card" href="rechner.html" target="_blank" rel="noopener">
+        <div class="ck">Live · Demo</div>
+        <div class="ct">Nur der Rechner</div>
+        <div class="cd">Der „Cyberangriff" pur — ohne Artikel drumherum.</div>
+        <span class="arrow">Rechner öffnen →</span>
+      </a>
+      <a class="card" href="https://github.com/miaseemann/tv-total-hacker-taschenrechner" target="_blank" rel="noopener">
+        <div class="ck">Quellcode · GitHub</div>
+        <div class="ct">Der „Schadcode"</div>
+        <div class="cd">Das komplette Repo. Lesen auf eigene Verantwortung. Es rechnet.</div>
+        <span class="arrow">Repo öffnen →</span>
+      </a>
+      <a class="card" href="https://mia.bio" target="_blank" rel="noopener">
+        <div class="ck">Autorin · Portfolio</div>
+        <div class="ct">mia.bio</div>
+        <div class="cd">Mehr Arbeiten von Mia Seemann.</div>
+        <span class="arrow">Zum Portfolio →</span>
+      </a>
+    </div>
+  </section>
+
+  <footer>
+    <nav class="footnav">
+      <a href="rechner.html">Nur den Rechner</a>
+      <a href="https://github.com/miaseemann/tv-total-hacker-taschenrechner" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://mia.bio" target="_blank" rel="noopener">Portfolio</a>
+      <a href="https://lippe.io/impressum" target="_blank" rel="noopener">Impressum</a>
+      <a href="https://lippe.io/datenschutz" target="_blank" rel="noopener">Datenschutz</a>
+    </nav>
+    <p class="disclaim">
+      <b>Hinweis:</b> Dies ist Satire. Der Code rechnet, der Rest ist Kabarett. Bei der Erstellung dieses Beitrags wurde kein echter Hackerangriff verletzt.<br>
+      Bereitgestellt für <b>TV total</b>. · © 2026 Mia Seemann · <a href="https://lippe.io/impressum" target="_blank" rel="noopener">Impressum</a> · <a href="https://lippe.io/datenschutz" target="_blank" rel="noopener">Datenschutz</a>
+    </p>
+  </footer>
+
+</div>
+
+<script>
+  // Video erst auf Klick laden (DSGVO): keine YouTube-Verbindung vor dem Klick.
+  (function(){
+    var btn = document.getElementById('ytPlay');
+    if (!btn) return;
+    btn.addEventListener('click', function(){
+      var holder = document.getElementById('ytHolder');
+      var iframe = document.createElement('iframe');
+      iframe.src = 'https://www.youtube-nocookie.com/embed/Pz6t1yo_-zM?start=291&autoplay=1&rel=0';
+      iframe.title = 'Tagesschau-Beitrag ab Minute 4:51';
+      iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+      iframe.allowFullscreen = true;
+      var consent = document.getElementById('ytConsent');
+      if (consent) consent.remove();
+      holder.appendChild(iframe);
+    });
+  })();
+
+  // button(n, op): n = Ziffer (bei op==''), sonst Operation. Funktional, nicht gefährlich.
+  var current = '', stored = null, pending = null;
+  function button(n, op){
+    var s = document.form1.screen;
+    if (op === ''){                      // Ziffer
+      if (current === '0') current = '';
+      current += n; s.value = current; return;
+    }
+    switch (op){
+      case 'C':   current=''; stored=null; pending=null; s.value='0'; break;
+      case '.':   if (current.indexOf('.')<0) current=(current||'0')+'.'; s.value=current; break;
+      case '+/-': if (current) current=(parseFloat(current)*-1).toString(); s.value=current; break;
+      case 'sqrt':current=Math.sqrt(parseFloat(current||'0')).toString(); s.value=current; break;
+      case '1/x': current=(1/parseFloat(current||'1')).toString(); s.value=current; break;
+      case 'exp': current=Math.exp(parseFloat(current||'0')).toString(); s.value=current; break;
+      case '+': case '-': case '*': case '/':
+        stored=parseFloat(current||'0'); pending=op; current=''; break;
+      case '=':
+        if (pending!==null){
+          var b=parseFloat(current||'0'), r=0;
+          if (pending==='+') r=stored+b;
+          if (pending==='-') r=stored-b;
+          if (pending==='*') r=stored*b;
+          if (pending==='/') r=stored/b;
+          current=r.toString(); s.value=current; stored=null; pending=null;
+        } break;
+    }
+  }
+</script>
+</body>
+</html>
